@@ -3,146 +3,157 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-9i4nSpia00hLbp1Q3Gw8UaEhAg768cukYc444N+Xc2U='; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net https://air-quality-api.open-meteo.com https://api.open-meteo.com https://geocoding-api.open-meteo.com https://api.anthropic.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#080b11">
 <title>Aerly — Smog-smart living assistant</title>
-<meta name="description" content="A GenAI-style assistant that turns live air-quality data into low-emission routines, indoor air hacks and sustainable swaps for your family and community.">
+<meta name="description" content="A GenAI-powered assistant that turns live air-quality data into low-emission routines, indoor air hacks and sustainable swaps for your family and community.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js":"sha384-61S/Nu32S3E5+n+KpCOTb2eRYps6fVKm+9Gz1QBvSePFthb46f063Aa/qe/lykFZ","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js":"sha384-qlO/ZugKPxAQUAvTlQoo0QECzxJIJySZmCF/DHdb2Xn/hHndFwX/vfUAC9Hbk6LP"}}</script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" integrity="sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" integrity="sha384-Z3REaz79l2IaAZqJsSABtTbhjgOUYyV3p90XNnAPCSHg3EMTz1fouunq9WZRtj3d" crossorigin="anonymous"></script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <canvas id="gl" aria-hidden="true"></canvas>
 <div class="vignette" aria-hidden="true"></div>
 
-<div id="loader"><div class="loader-in"><div class="logo-mark"></div><p>Reading the air…</p></div></div>
+<div id="loader" role="status" aria-live="polite"><div class="loader-in"><div class="logo-mark" aria-hidden="true"></div><p>Reading the air…</p></div></div>
+<div id="liveStatus" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+<output id="toast" class="toast" hidden></output>
 
 <header class="top">
-  <a class="brand" href="#hero"><span class="logo-mark sm"></span>Aerly</a>
-  <nav class="nav">
-    <button class="navtab" id="labTab">🧊 3D Lab <em class="new">NEW</em></button><a href="#profile">Household</a><a href="#plan">Plan</a><a href="#hacks">Indoor air</a><a href="#swaps">Swaps</a><a href="#impact">Impact</a>
+  <a class="brand" href="#hero" aria-label="Aerly home"><span class="logo-mark sm" aria-hidden="true"></span>Aerly</a>
+  <nav class="nav" aria-label="Sections">
+    <button type="button" class="navtab" id="labTab" aria-pressed="false">🧊 3D Lab <em class="new">NEW</em></button><a href="#profile">Household</a><a href="#plan">Plan</a><a href="#hacks">Indoor air</a><a href="#swaps">Swaps</a><a href="#impact">Impact</a>
   </nav>
-  <form id="locForm" class="loc" autocomplete="off">
-    <input id="locInput" type="search" placeholder="Search your city…" aria-label="Search city">
+  <form id="locForm" class="loc" autocomplete="off" role="search">
+    <label for="locInput" class="sr-only">Search your city</label>
+    <input id="locInput" type="search" placeholder="Search your city…" role="combobox" aria-expanded="false" aria-controls="locResults" aria-autocomplete="list" maxlength="80">
     <button type="button" id="locateBtn" title="Use my location" aria-label="Use my location">◎</button>
-    <ul id="locResults" class="results" hidden></ul>
+    <ul id="locResults" class="results" role="listbox" aria-label="Matching cities" hidden></ul>
   </form>
 </header>
 
-<main>
-  <section id="hero" class="sec">
+<main id="main">
+  <section id="hero" class="sec" aria-labelledby="heroTitle">
     <div class="wrap hero-grid">
       <div class="hero-main">
         <p class="eyebrow"><span id="locName">Locating…</span> <span id="srcBadge" class="badge"></span></p>
         <div class="aqi-row">
-          <div class="aqi-num" id="aqiNum">--</div>
+          <div class="aqi-num" id="aqiNum" role="img" aria-label="Air quality index loading">--</div>
           <div><div class="aqi-unit">US AQI · now</div><div class="aqi-cat" id="aqiCat">&nbsp;</div></div>
         </div>
-        <h1>Breathe smarter through <em>smog season.</em></h1>
+        <h1 id="heroTitle">Breathe smarter through <em>smog season.</em></h1>
         <p class="lede" id="aqiSummary">Pulling live air quality for your area…</p>
-        <div class="chips" id="pollutants"></div>
-        <div class="demo-row"><span>Try a smog hotspot:</span><span id="demoChips"></span></div>
-        <div class="hero-cta"><a class="btn primary" href="#profile">Build my plan ↓</a><button class="btn ghost" id="labBtn">🧊 Explore in 3D</button><button class="btn ghost" id="tourBtn">🎙 Narrated tour</button><button class="btn ghost" id="openChat">Ask the assistant</button></div>
+        <div class="chips" id="pollutants" aria-label="Current pollutant readings"></div>
+        <div class="demo-row"><span id="demoLabel">Try a smog hotspot:</span><span id="demoChips" role="group" aria-labelledby="demoLabel"></span></div>
+        <div class="hero-cta"><a class="btn primary" href="#profile">Build my plan ↓</a><button type="button" class="btn ghost" id="labBtn">🧊 Explore in 3D</button><button type="button" class="btn ghost" id="tourBtn" aria-pressed="false">🎙 Narrated tour</button><button type="button" class="btn ghost" id="openChat">Ask the assistant</button></div>
       </div>
     </div>
     <div class="wrap">
       <div class="glass chart-card reveal">
-        <div class="card-head"><h3>Next 24 hours · PM2.5</h3><span id="chartMeta" class="muted"></span></div>
-        <div id="chart" class="chart"></div>
-        <div class="legend"><span><i class="lg best"></i>Cleanest 2-hour window</span><span><i class="lg now"></i>Now</span><span class="muted">Taller / redder = dirtier air</span></div>
+        <div class="card-head"><h2 class="h3">Next 24 hours · PM2.5</h2><span id="chartMeta" class="muted"></span></div>
+        <div id="chart" class="chart" role="img" aria-label="24-hour PM2.5 forecast chart"></div>
+        <div class="legend" aria-hidden="true"><span><i class="lg best"></i>Cleanest 2-hour window</span><span><i class="lg now"></i>Now</span><span class="muted">Taller / redder = dirtier air</span></div>
       </div>
     </div>
   </section>
 
-  <section id="profile" class="sec">
+  <section id="profile" class="sec" aria-labelledby="profileTitle">
     <div class="wrap">
-      <div class="sec-head reveal"><p class="eyebrow">01 · Tell me about home</p><h2>Who are we protecting?</h2><p class="lede">Your plan updates live. Nothing leaves your browser except the city lookup.</p></div>
-      <div class="glass form reveal" id="profileForm"></div>
+      <div class="sec-head reveal"><p class="eyebrow">01 · Tell me about home</p><h2 id="profileTitle">Who are we protecting?</h2><p class="lede">Your plan updates live. Nothing leaves your browser except the city lookup.</p></div>
+      <form class="glass form reveal" id="profileForm" aria-label="Household profile"></form>
     </div>
   </section>
 
-  <section id="plan" class="sec">
+  <section id="plan" class="sec" aria-labelledby="planHead">
     <div class="wrap">
       <div class="sec-head reveal"><p class="eyebrow">02 · Your low-emission day</p><h2 id="planHead">A routine built around today's air</h2>
         <p class="lede" id="planLede"></p>
-        <button class="btn ghost" id="briefBtn">📋 Copy neighbourhood brief</button></div>
+        <button type="button" class="btn ghost" id="briefBtn">📋 Copy neighbourhood brief</button>
+        <label for="briefText" class="sr-only">Neighbourhood brief text</label>
+        <textarea id="briefText" class="brief" rows="8" readonly hidden></textarea></div>
       <div class="timeline" id="timeline"></div>
     </div>
   </section>
 
-  <section id="hacks" class="sec">
+  <section id="hacks" class="sec" aria-labelledby="hacksTitle">
     <div class="wrap">
-      <div class="sec-head reveal"><p class="eyebrow">03 · Indoor air hacks</p><h2>Turn your home into a clean-air room</h2><p class="lede">Ranked for your heating and cooking setup. Impact estimates use commonly cited ranges.</p></div>
+      <div class="sec-head reveal"><p class="eyebrow">03 · Indoor air hacks</p><h2 id="hacksTitle">Turn your home into a clean-air room</h2><p class="lede">Ranked for your heating and cooking setup. Impact estimates use commonly cited ranges.</p></div>
       <div class="grid" id="hackGrid"></div>
     </div>
   </section>
 
-  <section id="swaps" class="sec">
+  <section id="swaps" class="sec" aria-labelledby="swapsTitle">
     <div class="wrap">
-      <div class="sec-head reveal"><p class="eyebrow">04 · Sustainable alternatives</p><h2>Cleaner air and a lighter footprint</h2><p class="lede">The same swaps that cut smog also cut carbon.</p></div>
+      <div class="sec-head reveal"><p class="eyebrow">04 · Sustainable alternatives</p><h2 id="swapsTitle">Cleaner air and a lighter footprint</h2><p class="lede">The same swaps that cut smog also cut carbon.</p></div>
       <div class="grid" id="swapGrid"></div>
     </div>
   </section>
 
-  <section id="impact" class="sec impact">
+  <section id="impact" class="sec impact" aria-labelledby="impactTitle">
     <div class="wrap impact-grid">
       <div class="glass reveal">
         <p class="eyebrow">05 · See the direct impact</p>
-        <h2>Flip a switch, watch the shield</h2>
+        <h2 id="impactTitle">Flip a switch, watch the shield</h2>
         <p class="lede sm">The glowing dome is your home. Less smog gets in as you add protections.</p>
-        <div class="presets" id="presets"></div>
-        <div class="toggles" id="toggles"></div>
+        <div class="presets" id="presets" role="group" aria-label="Presets"></div>
+        <div class="toggles" id="toggles" role="group" aria-label="Protections"></div>
       </div>
-      <div class="glass reveal result" id="result">
+      <div class="glass reveal result" id="result" aria-live="polite" aria-atomic="false">
         <div class="cmp">
-          <div><span class="muted">Typical day</span><b id="mBase">--</b><small>µg/m³ avg exposure</small><div class="meter"><i id="barBase"></i></div></div>
-          <div><span class="muted">With your choices</span><b id="mNow">--</b><small>µg/m³ avg exposure</small><div class="meter"><i id="barNow"></i></div></div>
+          <div><span class="muted">Typical day</span><b id="mBase">--</b><small>µg/m³ avg exposure</small><div class="meter" aria-hidden="true"><i id="barBase"></i></div></div>
+          <div><span class="muted">With your choices</span><b id="mNow">--</b><small>µg/m³ avg exposure</small><div class="meter" aria-hidden="true"><i id="barNow"></i></div></div>
         </div>
         <div class="big-red"><span id="mRed">0%</span><p>lower daily exposure</p></div>
-        <div class="stack" id="stack"></div>
-        <div class="stack-legend"><span><i class="c1"></i>At home</span><span><i class="c2"></i>Commute</span><span><i class="c3"></i>Outdoors</span></div>
-        <div class="cig"><div class="cig-row" id="cigRow"></div><p id="cigTxt"></p></div>
+        <div class="stack" id="stack" role="img" aria-label="Exposure share by place"></div>
+        <div class="stack-legend" aria-hidden="true"><span><i class="c1"></i>At home</span><span><i class="c2"></i>Commute</span><span><i class="c3"></i>Outdoors</span></div>
+        <div class="cig"><div class="cig-row" id="cigRow" aria-hidden="true"></div><p id="cigTxt"></p></div>
         <p class="co2" id="co2Txt"></p>
         <p class="fine">Estimates for a typical household, using published filtration/infiltration ranges and the “22 µg/m³ ≈ 1 cigarette/day” rule of thumb. Not medical advice.</p>
       </div>
     </div>
   </section>
 
-  <footer class="wrap foot"><p>Aerly · Live data by <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> · Built with Three.js + GSAP</p></footer>
+  <footer class="wrap foot"><p>Aerly · Live data by <a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · Built with Three.js + GSAP · <a href="https://github.com/abhitorch81/Airteam" target="_blank" rel="noopener noreferrer">Source</a></p></footer>
 </main>
 
-<section id="lab" class="lab" aria-label="3D Home Air Lab" hidden>
-  <div class="lab-stage"><canvas id="labGL"></canvas><div id="labTags"></div></div>
+<section id="lab" class="lab" role="dialog" aria-modal="true" aria-labelledby="labTitle" aria-hidden="true" inert hidden>
+  <div class="lab-stage"><canvas id="labGL" aria-label="Interactive 3D house. Drag to rotate, scroll to zoom." role="img"></canvas><div id="labTags" aria-hidden="true"></div></div>
   <aside class="lab-panel glass">
     <p class="eyebrow">🧊 3D Home Air Lab</p>
-    <h2>See where smog gets in</h2>
+    <h2 id="labTitle">See where smog gets in</h2>
     <p class="lede sm">Drag to rotate · scroll to zoom · click the stove, fire, window or filter.</p>
-    <div class="lab-reads" id="labReads"></div>
-    <div class="field lab-out"><label>Outdoor PM2.5 · <b id="outV">--</b> µg/m³ <button type="button" class="linkbtn" id="outLive">reset to live</button></label><input type="range" id="outR" min="5" max="450" value="100"></div>
-    <div class="toggles" id="labToggles"></div>
-    <div class="hot" id="hotCard"></div>
+    <div class="lab-reads" id="labReads" role="group" aria-label="Estimated PM2.5 by room"></div>
+    <div class="field lab-out"><label for="outR">Outdoor PM2.5 · <b id="outV">--</b> µg/m³</label><button type="button" class="linkbtn" id="outLive">reset to live</button><input type="range" id="outR" min="5" max="450" value="100" aria-valuetext="100 micrograms per cubic metre"></div>
+    <div class="toggles" id="labToggles" role="group" aria-label="Home protections"></div>
+    <div class="hot" id="hotCard" aria-live="polite"></div>
     <p class="fine">Room levels are estimates from typical infiltration and source ranges. Not medical advice.</p>
   </aside>
-  <button class="btn ghost lab-close" id="labClose">✕ Back to overview</button>
+  <button type="button" class="btn ghost lab-close" id="labClose">✕ Back to overview</button>
 </section>
 
-<button id="fab" class="fab" aria-label="Open assistant">💬<span>Ask Aerly</span></button>
-<aside id="chat" class="chat" aria-label="Assistant" aria-hidden="true">
+<button type="button" id="fab" class="fab" aria-label="Open assistant" aria-controls="chat" aria-expanded="false">💬<span aria-hidden="true">Ask Aerly</span></button>
+<aside id="chat" class="chat" role="dialog" aria-labelledby="chatTitle" aria-hidden="true">
   <div class="chat-head">
-    <div><b>Aerly assistant</b><small id="engineBadge">Local reasoning engine</small></div>
-    <div><button id="speakBtn" class="icon" title="Read answers aloud" aria-pressed="false">🔇</button><button id="keyBtn" class="icon" title="Use Claude with your API key">🔑</button><button id="closeChat" class="icon" aria-label="Close">✕</button></div>
+    <div><b id="chatTitle">Aerly assistant</b><small id="engineBadge">Local reasoning engine</small></div>
+    <div><button type="button" id="speakBtn" class="icon" aria-label="Spoken replies off" aria-pressed="false">🔇</button><button type="button" id="keyBtn" class="icon" aria-label="Use Claude with your API key" aria-expanded="false" aria-controls="keyBox">🔑</button><button type="button" id="closeChat" class="icon" aria-label="Close assistant">✕</button></div>
   </div>
   <div class="keybox" id="keyBox" hidden>
-    <p>Optional: paste an Anthropic API key to answer with Claude. Stored only in this browser and sent only to api.anthropic.com.</p>
-    <input id="keyInput" type="password" placeholder="sk-ant-…"><div><button class="btn primary sm" id="keySave">Save</button><button class="btn ghost sm" id="keyClear">Remove</button></div>
+    <p id="keyHelp">Optional: paste an Anthropic API key to answer with Claude. Kept in this tab's session only and sent only to api.anthropic.com.</p>
+    <label for="keyInput" class="sr-only">Anthropic API key</label>
+    <input id="keyInput" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" aria-describedby="keyHelp"><div><button type="button" class="btn primary sm" id="keySave">Save</button><button type="button" class="btn ghost sm" id="keyClear">Remove</button></div>
   </div>
-  <div class="chat-log" id="chatLog" aria-live="polite"></div>
-  <div class="chat-chips" id="chatChips"></div>
-  <form class="chat-form" id="chatForm"><input id="chatInput" placeholder="Ask about masks, kids, cooking, commuting…" aria-label="Message"><button type="button" class="icon" id="micBtn" title="Ask by voice">🎤</button><button class="btn primary sm">Send</button></form></aside>
+  <div class="chat-log" id="chatLog" role="log" aria-live="polite" aria-label="Conversation"></div>
+  <div class="chat-chips" id="chatChips" role="group" aria-label="Suggested questions"></div>
+  <form class="chat-form" id="chatForm"><label for="chatInput" class="sr-only">Message</label><input id="chatInput" placeholder="Ask about masks, kids, cooking, commuting…" maxlength="500" autocomplete="off"><button type="button" class="icon" id="micBtn" aria-label="Ask by voice" aria-pressed="false">🎤</button><button type="submit" class="btn primary sm">Send</button></form></aside>
 
-<div id="tourBar" class="tourbar" hidden><span class="rec"></span><p id="tourCap"></p><button class="btn sm ghost" id="tourStop">■ Stop</button></div>
+<div id="tourBar" class="tourbar" role="status" aria-live="off" hidden><span class="rec" aria-hidden="true"></span><p id="tourCap"></p><button type="button" class="btn sm ghost" id="tourStop">■ Stop</button></div>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

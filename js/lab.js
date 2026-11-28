@@ -1,7 +1,7 @@
 // 3D Home Air Lab — interactive cutaway house showing where smog gets in and what each choice changes.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { catFor, aqiFromPm25 } from './engine.js';
+import { catFor, aqiFromPm25, roomLevels } from './engine.js';
 
 const gsap = window.gsap;
 
@@ -12,17 +12,6 @@ export const HOT = {
   window: { title: 'Windows & leaks', body: 'Shut windows at peak hours, air out only in the cleanest hour, and seal gaps. Indoor levels fall from ~85% to ~50% of outdoor levels.', toggle: 'sealed', cta: 'Seal up' },
 };
 const FOCUS = { stove: [-5.8, 1, -3.8], heater: [-7.2, 1, 2], purifier: [6.2, 1, -2.8], window: [-8, 2.2, -0.5] };
-
-// Estimated PM2.5 (µg/m³) per room from outdoor level + choices. Same factors as the main exposure model.
-export function rooms(out, s) {
-  const inf = s.sealed ? 0.5 : 0.85;
-  const cook = s.cookType === 'biomass' ? (s.clean ? 8 : 28) : s.cookType === 'gas' ? (s.clean ? 3 : 10) : 0;
-  const burn = s.burnPossible && !s.noburn ? 18 : 0;
-  const living = out * inf + cook + burn;
-  let bed = out * inf * 0.97 + 0.3 * (cook + burn);
-  if (s.purifier) bed *= 0.45;
-  return { out, living, bed, cook, burn };
-}
 
 const VS = `uniform float uSize,uDensity,uPx,uTime; attribute float aRand; attribute float aSeed; varying float vA;
 void main(){ vec3 p=position; p.x+=sin(uTime*.4+aSeed*20.)*.25; p.y+=sin(uTime*.5+aSeed*30.)*.2; p.z+=cos(uTime*.35+aSeed*10.)*.25;
@@ -125,19 +114,19 @@ export function createLab(canvas, tagsEl, { onSelect } = {}) {
   }
   const stovePlume = plume(-5.8, 1.1, -3.9, 70); const firePlume = plume(-7.3, 1.7, 2, 70);
   function riseUpdate(p, dt) {
-    const a = p.geometry.attributes.position; const { x, y, z, n } = p.userData;
+    const a = p.geometry.attributes.position; const { x, y, n } = p.userData;
     for (let i = 0; i < n; i++) { let py = a.getY(i) + dt * 0.7; let px = a.getX(i) + (Math.random() - 0.5) * 0.01; if (py > y + 2.7) { py = y; px = x + (Math.random() - 0.5) * 0.7; } a.setXYZ(i, px, py, a.getZ(i)); }
     a.needsUpdate = true;
   }
 
   // state
-  const cur = { out: 100, living: 80, bed: 60 }; let st = null; let hovering = null; let running = false; let raf = 0;
+  const cur = { out: 100, living: 80, bed: 60 }; let hovering = null; let running = false; let raf = 0;
   const tags = { out: mkTag('Outside'), living: mkTag('Living room'), bed: mkTag('Bedroom') };
   function mkTag(label) { const d = document.createElement('div'); d.className = 'tag3d'; d.innerHTML = `<small>${label}</small><b></b>`; tagsEl.appendChild(d); return d; }
   const anchors = { out: new THREE.Vector3(-13.5, 4.2, 3), living: new THREE.Vector3(-4, 4.8, 0), bed: new THREE.Vector3(4, 4.8, 0) };
 
   function apply(state) {
-    st = state; const r = rooms(state.out, state);
+    const r = roomLevels(state.out, state);
     const col = smogColor(aqiFromPm25(state.out)); [outer, living, bedroom, flow].forEach((p) => p.material.uniforms.uColor.value.copy(col));
     gsap.to(cur, { out: r.out, living: r.living, bed: r.bed, duration: 0.9, ease: 'power2.out' });
     const d = { o: outer.material.uniforms.uDensity.value, l: living.material.uniforms.uDensity.value, b: bedroom.material.uniforms.uDensity.value, f: flow.material.uniforms.uDensity.value };
@@ -202,7 +191,7 @@ export function createLab(canvas, tagsEl, { onSelect } = {}) {
   }
 
   return {
-    apply, select, rooms,
+    apply, select,
     open() { if (running) return; running = true; size(); clock.getDelta(); frame(); gsap.fromTo(camera.position, { x: 6, y: 16, z: 32 }, { x: 3, y: 8.5, z: 18, duration: 1.6, ease: 'power3.out' }); controls.autoRotate = true; },
     close() { running = false; cancelAnimationFrame(raf); },
     resetView() { gsap.to(controls.target, { x: 0, y: 1.8, z: 0, duration: 0.8 }); controls.autoRotate = true; },

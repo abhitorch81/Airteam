@@ -1,7 +1,7 @@
 .DS_Store
 node_modules/
+coverage/
 .claude/
-# demo build artefacts and large binaries
 demo/voice/
 demo/build/
 demo/*.mp4

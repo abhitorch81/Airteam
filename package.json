@@ -1,0 +1,29 @@
+{
+  "name": "aerly",
+  "version": "1.1.0",
+  "private": true,
+  "description": "GenAI-powered assistant that helps families and communities navigate severe winter smog.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node --test tests/",
+    "test:coverage": "node --test --experimental-test-coverage tests/",
+    "lint": "eslint .",
+    "format": "prettier --write \"**/*.{js,css,html,md,json,yml}\"",
+    "format:check": "prettier --check \"**/*.{js,css,html,md,json,yml}\"",
+    "check": "npm run lint && npm run format:check && npm test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/abhitorch81/Airteam.git"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "eslint": "^9.14.0",
+    "globals": "^15.12.0",
+    "prettier": "^3.3.3"
+  }
+}
