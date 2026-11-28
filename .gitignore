@@ -1,0 +1,7 @@
+.DS_Store
+node_modules/
+.claude/
+# demo build artefacts and large binaries
+demo/voice/
+demo/build/
+demo/*.mp4
