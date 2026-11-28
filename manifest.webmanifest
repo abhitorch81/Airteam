@@ -1,0 +1,12 @@
+{
+  "name": "Aerly — smog-smart living assistant",
+  "short_name": "Aerly",
+  "description": "Live air-quality data turned into low-emission routines, indoor air hacks and sustainable swaps for your household.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#080b11",
+  "theme_color": "#080b11",
+  "lang": "en",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

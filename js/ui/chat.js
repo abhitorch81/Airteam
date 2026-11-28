@@ -6,7 +6,7 @@
 import { askClaude, looksLikeApiKey } from '../claude.js';
 import * as E from '../engine.js';
 import { engineContext, on, state } from '../state.js';
-import { $, $$, html, prefersReducedMotion, raw, sessionStore, setHtml, sleep, store, stripTags } from '../utils.js';
+import { $, $$, $input, html, prefersReducedMotion, raw, sessionStore, setHtml, sleep, store, stripTags } from '../utils.js';
 import * as V from '../voice.js';
 import { openDialog } from './dialog.js';
 import { notify } from './status.js';
@@ -55,7 +55,7 @@ async function ask(question) {
   const q = String(question).trim().slice(0, 500);
   if (!q || !state.data) return;
   say('me', q);
-  $('#chatInput').value = '';
+  $input('#chatInput').value = '';
   const key = sessionStore.get('key', '');
   const typing = say('bot typing', 'Thinking…');
   let answerHtml;
@@ -80,7 +80,7 @@ export function openChat() {
   if (isOpen) return;
   isOpen = true;
   const el = drawer();
-  closeHandle = openDialog(el, { initialFocus: $('#chatInput'), onClose: closeChat });
+  closeHandle = openDialog(el, { initialFocus: $input('#chatInput'), onClose: closeChat });
   gsap.to(el, { xPercent: -105, duration: prefersReducedMotion() ? 0 : 0.55, ease: 'power3.out' });
   gsap.to('#fab', { scale: 0, duration: 0.3 });
   $('#fab').setAttribute('aria-expanded', 'true');
@@ -113,23 +113,23 @@ function initKeyBox() {
   $('#keyBtn').addEventListener('click', () => {
     box.hidden = !box.hidden;
     $('#keyBtn').setAttribute('aria-expanded', String(!box.hidden));
-    if (!box.hidden) $('#keyInput').focus();
+    if (!box.hidden) $input('#keyInput').focus();
   });
   $('#keySave').addEventListener('click', () => {
-    const value = $('#keyInput').value.trim();
+    const value = $input('#keyInput').value.trim();
     if (!looksLikeApiKey(value)) {
       notify('That does not look like an Anthropic API key (sk-ant-…).');
       return;
     }
     sessionStore.set('key', value);
-    $('#keyInput').value = '';
+    $input('#keyInput').value = '';
     box.hidden = true;
     renderEngineBadge();
     notify('Claude enabled for this tab.');
   });
   $('#keyClear').addEventListener('click', () => {
     sessionStore.remove('key');
-    $('#keyInput').value = '';
+    $input('#keyInput').value = '';
     box.hidden = true;
     renderEngineBadge();
     notify('API key removed.');
@@ -179,7 +179,7 @@ export function initChat() {
   $('#closeChat').addEventListener('click', closeChat);
   $('#chatForm').addEventListener('submit', (event) => {
     event.preventDefault();
-    ask($('#chatInput').value);
+    ask($input('#chatInput').value);
   });
   initKeyBox();
   initVoice();

@@ -4,7 +4,7 @@
  */
 import * as E from '../engine.js';
 import { state } from '../state.js';
-import { $, html, prefersReducedMotion, setHtml } from '../utils.js';
+import { $, $$, $canvas, $input, html, prefersReducedMotion, setHtml, targetInput } from '../utils.js';
 import { closeChat } from './chat.js';
 import { openDialog } from './dialog.js';
 import { renderSwitches } from './impact.js';
@@ -41,13 +41,13 @@ function render() {
   };
   const reads = $('#labReads');
   setHtml(reads, html`${reading('Outside', levels.out)}${reading('Living', levels.living)}${reading('Bedroom', levels.bed)}`);
-  reads.querySelectorAll('[data-c]').forEach((el) => (el.style.color = el.dataset.c));
+  $$('[data-c]', reads).forEach((el) => (el.style.color = el.dataset.c));
   reads.setAttribute(
     'aria-label',
     `Outside ${Math.round(levels.out)}, living room ${Math.round(levels.living)}, bedroom ${Math.round(levels.bed)} micrograms per cubic metre`,
   );
   $('#outV').textContent = String(Math.round(labState.out));
-  $('#outR').setAttribute('aria-valuetext', `${Math.round(labState.out)} micrograms per cubic metre`);
+  $input('#outR').setAttribute('aria-valuetext', `${Math.round(labState.out)} micrograms per cubic metre`);
   renderSwitches($('#labToggles'), LAB_TOGGLES, {
     isOn: (k) => Boolean(labState[k]),
     isNa: (k) => (k === 'noburn' && !input.burnPossible) || (k === 'clean' && input.cookType === 'none'),
@@ -89,7 +89,7 @@ async function openLab(scene) {
     if (!lab) {
       const mod = await import('../lab.js');
       HOT = mod.HOT;
-      lab = mod.createLab($('#labGL'), $('#labTags'), { onSelect: showHotspot });
+      lab = mod.createLab($canvas('#labGL'), $('#labTags'), { onSelect: showHotspot });
       const c = state.choices;
       labState = { out: state.data.now.pm25, sealed: Boolean(c.windows), purifier: Boolean(c.purifier), clean: Boolean(c.cook), noburn: Boolean(c.noburn) };
     } else {
@@ -102,7 +102,7 @@ async function openLab(scene) {
     return;
   }
 
-  $('#outR').value = String(labState.out);
+  $input('#outR').value = String(labState.out);
   render();
   showHotspot('window');
   closeHandle = openDialog(el, { initialFocus: $('#labClose'), onClose: () => closeLab(scene), modal: true, inertTargets: [$('#main'), $('#fab')] });
@@ -130,13 +130,13 @@ export function initLabPanel(scene) {
   $('#labBtn').addEventListener('click', () => openLab(scene));
   $('#labClose').addEventListener('click', () => closeLab(scene));
   $('.brand').addEventListener('click', () => closeLab(scene));
-  $('#outR').addEventListener('input', (event) => {
-    labState.out = Number(event.target.value);
+  $input('#outR').addEventListener('input', (event) => {
+    labState.out = Number(targetInput(event).value);
     render();
   });
   $('#outLive').addEventListener('click', () => {
     labState.out = state.data.now.pm25;
-    $('#outR').value = String(labState.out);
+    $input('#outR').value = String(labState.out);
     render();
   });
 }

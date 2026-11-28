@@ -91,6 +91,20 @@ const CLEAN_COMMUTES = new Set(['metro', 'wfh']);
 export const burnsSolidFuel = (profile) => SOLID_FUELS.has(profile.heating);
 export const hasCleanCommute = (profile) => CLEAN_COMMUTES.has(profile.commute);
 
+/**
+ * @typedef {object} Profile
+ * @property {string[]} people keys from `PEOPLE`
+ * @property {keyof typeof MODES} commute
+ * @property {number} km one-way commute distance
+ * @property {string} heating key from `HEATING`
+ * @property {string} cooking key from `COOKING`
+ * @property {boolean} purifier owns an air purifier
+ * @property {boolean} hood has a kitchen hood / exhaust fan
+ *
+ * @typedef {Partial<Record<string, number|boolean>>} Choices impact-simulator toggles keyed by `CHOICES`
+ */
+
+/** @type {Readonly<Profile>} */
 export const defaultProfile = Object.freeze({
   people: ['kids'],
   commute: 'twowheeler',
@@ -103,7 +117,8 @@ export const defaultProfile = Object.freeze({
 
 /**
  * Coerce an untrusted profile object (e.g. from storage) into a valid one.
- * @param {Partial<typeof defaultProfile>} input
+ * @param {Partial<Profile>} input
+ * @returns {Profile}
  */
 export function sanitizeProfile(input = {}) {
   const validPeople = new Set(PEOPLE.map(([k]) => k));
@@ -167,6 +182,7 @@ export function worstWindow(s) {
 
 /** Keys of the impact-simulator toggles. */
 export const CHOICES = ['windows', 'purifier', 'mask', 'shift', 'swap', 'cook', 'noburn'];
+/** @type {Readonly<Record<'none'|'easy'|'full', Choices>>} */
 export const PRESETS = Object.freeze({
   none: {},
   easy: { windows: 1, shift: 1, cook: 1 },
@@ -196,8 +212,8 @@ const cookingSource = (profile, cleanCooking) => {
 /**
  * 24-hour personal-exposure model (time-weighted µg/m³ PM2.5).
  * @param {import('./data.js').AirData} data
- * @param {typeof defaultProfile} profile
- * @param {Partial<Record<typeof CHOICES[number], 0|1|boolean>>} choices
+ * @param {Profile} profile
+ * @param {Choices} [choices]
  */
 export function simulate(data, profile, choices = {}) {
   const s = series(data);
@@ -357,7 +373,7 @@ function slotActions(slot, { grade, profile, best, bestTxt, avg, middayAvg }) {
 /**
  * Build the day plan: four time blocks with advice, plus the best/worst windows and model baselines.
  * @param {import('./data.js').AirData} data
- * @param {typeof defaultProfile} profile
+ * @param {Profile} profile
  */
 export function buildPlan(data, profile) {
   const s = series(data);
@@ -592,7 +608,7 @@ const pct = (after, before) => Math.round((1 - after / before) * 100);
  * Answer a free-text question from rules. Returns trusted HTML built only from
  * constants and numbers (never from user input), so callers may insert it directly.
  * @param {string} question
- * @param {{ data: import('./data.js').AirData, profile: typeof defaultProfile, plan: ReturnType<typeof buildPlan> }} ctx
+ * @param {{ data: import('./data.js').AirData, profile: Profile, plan: ReturnType<typeof buildPlan> }} ctx
  */
 export function answer(question, ctx) {
   const { data, profile: p, plan } = ctx;

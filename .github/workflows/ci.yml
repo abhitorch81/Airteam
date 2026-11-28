@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   test:
-    name: Lint, format and test (Node ${{ matrix.node }})
+    name: Lint, types and tests (Node ${{ matrix.node }})
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -24,7 +24,11 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run format:check
+      - run: npm run typecheck
       - run: npm test
+      - name: Coverage report
+        if: matrix.node == 22
+        run: npm run test:coverage 2>&1 | tail -40
 
   integrity:
     name: Verify CDN subresource integrity

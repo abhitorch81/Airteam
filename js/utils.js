@@ -4,11 +4,39 @@
  * @module utils
  */
 
-/** Query one element. */
-export const $ = (selector, root = document) => root.querySelector(selector);
+/**
+ * Query one element.
+ * @param {string} selector
+ * @param {ParentNode} [root]
+ * @returns {HTMLElement|null}
+ */
+export const $ = (selector, root = document) => /** @type {HTMLElement|null} */ (root.querySelector(selector));
 
-/** Query all elements as a real array. */
-export const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+/**
+ * Query all elements as a real array.
+ * @param {string} selector
+ * @param {ParentNode} [root]
+ * @returns {HTMLElement[]}
+ */
+export const $$ = (selector, root = document) => /** @type {HTMLElement[]} */ (Array.from(root.querySelectorAll(selector)));
+
+/**
+ * Query a form control; the caller promises the selector matches an input, select or textarea.
+ * @param {string} selector
+ * @param {ParentNode} [root]
+ * @returns {HTMLInputElement}
+ */
+export const $input = (selector, root = document) => /** @type {HTMLInputElement} */ (root.querySelector(selector));
+
+/**
+ * Query a canvas element.
+ * @param {string} selector
+ * @returns {HTMLCanvasElement}
+ */
+export const $canvas = (selector) => /** @type {HTMLCanvasElement} */ (document.querySelector(selector));
+
+/** Narrow an event target to the form control that fired it. @param {Event} event */
+export const targetInput = (event) => /** @type {HTMLInputElement} */ (event.target);
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 

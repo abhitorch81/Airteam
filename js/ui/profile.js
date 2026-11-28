@@ -5,7 +5,7 @@
 import { updateProfile } from '../actions.js';
 import { COOKING, HEATING, MODES, PEOPLE } from '../engine.js';
 import { state } from '../state.js';
-import { $, $$, html, setHtml } from '../utils.js';
+import { $, $$, html, setHtml, targetInput } from '../utils.js';
 
 const OPTIONS = {
   commute: Object.entries(MODES).map(([k, v]) => [k, v.label]),
@@ -61,13 +61,14 @@ export function initProfile() {
       updateProfile({ people });
     }),
   );
-  $$('select', form).forEach((el) => el.addEventListener('change', () => updateProfile({ [el.dataset.k]: el.value })));
+  $$('select', form).forEach((el) => el.addEventListener('change', (event) => updateProfile({ [el.dataset.k]: targetInput(event).value })));
   $('#km').addEventListener('input', (event) => {
-    const km = Number(event.target.value);
+    const range = targetInput(event);
+    const km = Number(range.value);
     $('#kmv').textContent = String(km);
-    event.target.setAttribute('aria-valuetext', `${km} km`);
+    range.setAttribute('aria-valuetext', `${km} km`);
     updateProfile({ km });
   });
-  $('#pur').addEventListener('change', (event) => updateProfile({ purifier: event.target.checked }));
-  $('#hood').addEventListener('change', (event) => updateProfile({ hood: event.target.checked }));
+  $('#pur').addEventListener('change', (event) => updateProfile({ purifier: targetInput(event).checked }));
+  $('#hood').addEventListener('change', (event) => updateProfile({ hood: targetInput(event).checked }));
 }

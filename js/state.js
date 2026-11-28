@@ -4,13 +4,15 @@
  *  - 'data'     a new location/forecast was loaded
  *  - 'plan'     the plan was recomputed (after data or profile changes)
  *  - 'choices'  impact-simulator toggles changed
+ *  - 'loading'  payload `true` while a location is being fetched, `false` when done
  * @module state
  */
 import { DEMO_CITIES } from './data.js';
-import { defaultProfile, PRESETS } from './engine.js';
+import { PRESETS, sanitizeProfile } from './engine.js';
 import { store } from './utils.js';
 
 /** @typedef {{ name: string, country: string, lat: number, lon: number }} Location */
+/** @typedef {'data'|'plan'|'choices'|'loading'} AppEvent */
 
 export const state = {
   /** @type {Location} */
@@ -19,9 +21,11 @@ export const state = {
   data: null,
   /** @type {ReturnType<import('./engine.js').buildPlan>|null} */
   plan: null,
-  profile: { ...defaultProfile, ...store.get('profile', {}) },
+  /** @type {import('./engine.js').Profile} */
+  profile: sanitizeProfile(store.get('profile', {})),
+  /** @type {import('./engine.js').Choices} */
   choices: { ...PRESETS.easy },
-  /** Chat history sent to Claude (last few turns). */
+  /** Chat history sent to Claude (last few turns). @type {{ role: 'user'|'assistant', content: string }[]} */
   chat: [],
   /** True once the first render has happened. */
   mounted: false,
@@ -31,7 +35,7 @@ const listeners = new Map();
 
 /**
  * Subscribe to an event.
- * @param {'data'|'plan'|'choices'} event
+ * @param {AppEvent} event
  * @param {(payload?: unknown) => void} fn
  * @returns {() => void} unsubscribe
  */
@@ -41,7 +45,7 @@ export function on(event, fn) {
   return () => listeners.get(event).delete(fn);
 }
 
-/** @param {'data'|'plan'|'choices'} event */
+/** @param {AppEvent} event */
 export function emit(event, payload) {
   listeners.get(event)?.forEach((fn) => fn(payload));
 }

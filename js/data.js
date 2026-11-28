@@ -74,6 +74,7 @@ export async function geocode(query, { fetchImpl } = {}) {
 /**
  * Parse Open-Meteo air-quality (+ optional weather) payloads into `AirData`.
  * Throws if the payload is malformed so the caller can fall back to demo data.
+ * @returns {AirData}
  */
 export function parseLive(aq, wx) {
   const times = aq?.hourly?.time;

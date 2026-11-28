@@ -4,11 +4,11 @@
  */
 import { loadLocation } from '../actions.js';
 import { geocode } from '../data.js';
-import { $, $$, debounce, html, setHtml } from '../utils.js';
+import { $, $$, $input, debounce, html, setHtml } from '../utils.js';
 import { notify } from './status.js';
 
 export function initLocation() {
-  const input = $('#locInput');
+  const input = $input('#locInput');
   const list = $('#locResults');
   let results = [];
 
@@ -42,10 +42,10 @@ export function initLocation() {
             choose(Number(li.dataset.i));
           } else if (event.key === 'ArrowDown') {
             event.preventDefault();
-            li.nextElementSibling?.focus();
+            /** @type {HTMLElement|null} */ (li.nextElementSibling)?.focus();
           } else if (event.key === 'ArrowUp') {
             event.preventDefault();
-            (li.previousElementSibling ?? input).focus();
+            /** @type {HTMLElement|null} */ (li.previousElementSibling ?? input).focus();
           } else if (event.key === 'Escape') {
             close();
             input.focus();
@@ -79,7 +79,7 @@ export function initLocation() {
     choose(0);
   });
   document.addEventListener('click', (event) => {
-    if (!event.target.closest('.loc')) close();
+    if (!(/** @type {Element} */ (event.target).closest('.loc'))) close();
   });
 
   $('#locateBtn').addEventListener('click', () => {

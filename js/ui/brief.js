@@ -4,7 +4,7 @@
  */
 import * as E from '../engine.js';
 import { state } from '../state.js';
-import { $ } from '../utils.js';
+import { $, $input } from '../utils.js';
 import { notify } from './status.js';
 
 const fh = E.fmtHour;
@@ -31,7 +31,7 @@ export function buildBrief() {
 
 export function initBrief() {
   const button = $('#briefBtn');
-  const fallback = $('#briefText');
+  const fallback = $input('#briefText');
   button.addEventListener('click', async () => {
     if (!state.plan) return;
     const text = buildBrief();

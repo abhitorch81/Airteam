@@ -4,7 +4,7 @@
  */
 import { loadLocation } from './actions.js';
 import { state } from './state.js';
-import { $ } from './utils.js';
+import { $, $canvas } from './utils.js';
 import { initBrief } from './ui/brief.js';
 import { initChat } from './ui/chat.js';
 import { initImpact } from './ui/impact.js';
@@ -19,7 +19,7 @@ import { initTour } from './ui/tour.js';
 async function createBackground() {
   try {
     const { createScene } = await import('./scene.js');
-    return createScene($('#gl'));
+    return createScene($canvas('#gl'));
   } catch (error) {
     console.warn('3D background unavailable, continuing without it:', error?.message ?? error);
     document.body.classList.add('no-webgl');
@@ -27,7 +27,24 @@ async function createBackground() {
   }
 }
 
+const ERROR_THROTTLE_MS = 5000;
+let lastErrorAt = 0;
+
+/** Report uncaught errors once (throttled) so failures are visible instead of silent. */
+function installErrorReporting() {
+  const report = (error) => {
+    console.error(error);
+    const now = Date.now();
+    if (now - lastErrorAt < ERROR_THROTTLE_MS) return;
+    lastErrorAt = now;
+    notify('Something went wrong. Reload the page if things look off.');
+  };
+  window.addEventListener('error', (event) => report(event.error ?? event.message));
+  window.addEventListener('unhandledrejection', (event) => report(event.reason));
+}
+
 async function boot() {
+  installErrorReporting();
   if (!window.gsap) {
     notify('Animation library failed to load; the page will work without motion.');
   }

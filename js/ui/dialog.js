@@ -25,7 +25,7 @@ export function openDialog(el, { initialFocus, onClose, modal = false, inertTarg
       return;
     }
     if (!modal || event.key !== 'Tab') return;
-    const items = Array.from(el.querySelectorAll(FOCUSABLE)).filter((n) => n.offsetParent !== null);
+    const items = /** @type {HTMLElement[]} */ (Array.from(el.querySelectorAll(FOCUSABLE))).filter((n) => n.offsetParent !== null);
     if (!items.length) return;
     const first = items[0];
     const last = items[items.length - 1];
@@ -38,7 +38,7 @@ export function openDialog(el, { initialFocus, onClose, modal = false, inertTarg
     }
   };
   el.addEventListener('keydown', onKey);
-  setTimeout(() => (initialFocus ?? el.querySelector(FOCUSABLE))?.focus(), 50);
+  setTimeout(() => (initialFocus ?? /** @type {HTMLElement|null} */ (el.querySelector(FOCUSABLE)))?.focus(), 50);
 
   return () => {
     el.removeEventListener('keydown', onKey);

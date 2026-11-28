@@ -31,13 +31,14 @@ Then open http://localhost:8080. Internet is needed for the CDN libraries (Three
 
 ```bash
 npm install
-npm test            # unit tests (node:test, no extra deps)
+npm test            # unit + DOM tests (node:test, jsdom)
+npm run typecheck   # TypeScript checks the JSDoc-typed JavaScript
 npm run lint        # eslint
 npm run format      # prettier
-npm run check       # lint + format check + tests (what CI runs)
+npm run check       # lint + format + typecheck + tests (what CI runs)
 ```
 
-Tests cover the pure modules (`engine`, `data`, `utils`, `claude`) with injected `fetch` stubs so nothing touches the network. CI also re-verifies the subresource-integrity hashes of the CDN scripts against the published files.
+Tests cover the pure modules (`engine`, `data`, `utils`, `claude`, `state`, `voice`) with injected `fetch` stubs so nothing touches the network, plus DOM tests that boot the real `index.html` in jsdom and drive every UI module (profile form, impact switches, combobox search, assistant drawer, dialogs, status). A rule-based accessibility and security audit (`tests/a11y-rules.js`) runs against the shipped HTML and again against the rendered page. CI also re-verifies the subresource-integrity hashes of the CDN scripts against the published files and reports coverage.
 
 ## Structure
 
@@ -53,8 +54,10 @@ js/utils.js               escape-by-default `html` template tag, storage, fetch 
 js/voice.js               speech output / input
 js/scene.js               Three.js smog-city background
 js/lab.js                 Three.js 3D Home Air Lab
+js/gfx/particles.js       shared GPU particle shaders and geometry helpers
+types/                    ambient types for the CDN globals (type-checked with `jsconfig.json`)
 js/ui/*.js                one module per screen area (overview, profile, impact, chat, lab panel, tour, location, motion, dialog, status, brief)
-tests/                    node:test suites
+tests/                    node:test suites (unit, DOM, accessibility/security rules)
 demo/                     script and frames to build the narrated demo video (`build.sh`, needs ffmpeg; optional Piper voice)
 ```
 
@@ -69,6 +72,10 @@ demo/                     script and frames to build the narrated demo video (`b
 ## Accessibility
 
 Skip link, landmark regions, labelled controls, `role="switch"` toggles, keyboard-navigable city search (combobox/listbox), dialog semantics with focus management and `inert` for the chat drawer and 3D Lab, live regions for status and results, descriptive labels on the chart and metrics, visible focus rings and full `prefers-reduced-motion` support.
+
+## Reporting a vulnerability
+
+See [SECURITY.md](SECURITY.md).
 
 ## Notes
 
